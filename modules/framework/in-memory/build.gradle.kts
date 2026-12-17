@@ -1,6 +1,6 @@
 // Semantically faithful in-memory implementation (D31): real partitions, offsets, and lag.
 plugins {
-    id("sollecitom.kotlin-library-conventions")
+    id("sollecitom.kotlin-shared-adapter-conventions")
     id("sollecitom.maven-publish-conventions")
 }
 
