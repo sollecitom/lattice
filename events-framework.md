@@ -1577,7 +1577,7 @@ Assumes a Pulsar or Kafka-API cluster already exists.
 
 Precedent in the workspace: `element-service-example` ships a separate image,
 `element-service-example-postgres-migrator`, as a sibling module with its own Jib config and starter —
-Liquibase runs with DDL credentials, the service with DML-only. Mirror that; don't invent a mode flag.
+the migrator runs with DDL credentials, the service with DML-only. Mirror that; don't invent a mode flag.
 
 - **Separate identity and lifecycle** — provisioning needs Pulsar admin / Kafka `AdminClient` with
   cluster-level CREATE and ALTER. An HTTP-facing node must not hold credentials that can delete the
