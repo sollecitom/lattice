@@ -1,5 +1,6 @@
 package sollecitom.lattice.inmemory
 
+import sollecitom.libs.swissknife.kotlin.failure.policy.catchingFailures
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
@@ -29,7 +30,7 @@ class FreshnessTests {
     @Test
     fun `refuses an empty constraint`() {
 
-        assertThat(runCatching { Freshness.AtLeast(emptySet()) }).failedThrowing<IllegalArgumentException>()
+        assertThat(catchingFailures { Freshness.AtLeast(emptySet()) }).failedThrowing<IllegalArgumentException>()
     }
 }
 
@@ -39,7 +40,7 @@ class RoutingKeyTests {
     @Test
     fun `refuses a blank key, which would collapse every instance onto one partition`() {
 
-        assertThat(runCatching { validRoutingKey("  ", "commandKey of 'account'") })
+        assertThat(catchingFailures { validRoutingKey("  ", "commandKey of 'account'") })
             .failedThrowing<IllegalArgumentException>()
             .messageContains("account")
     }
@@ -47,7 +48,7 @@ class RoutingKeyTests {
     @Test
     fun `refuses an oversized key`() {
 
-        assertThat(runCatching { validRoutingKey("x".repeat(MAX_ROUTING_KEY_LENGTH + 1), "eventKey") })
+        assertThat(catchingFailures { validRoutingKey("x".repeat(MAX_ROUTING_KEY_LENGTH + 1), "eventKey") })
             .failedThrowing<IllegalArgumentException>()
     }
 
@@ -72,7 +73,7 @@ class InMemoryPositionTests {
     @Test
     fun `refuses to decode another scheme`() {
 
-        assertThat(runCatching { InMemoryPositions.decode("pulsar1:7:AAAA") })
+        assertThat(catchingFailures { InMemoryPositions.decode("pulsar1:7:AAAA") })
             .failedThrowing<IllegalArgumentException>()
     }
 
@@ -92,10 +93,10 @@ class InMemoryPositionTests {
     @Test
     fun `refuses to relate positions in different partitions`() {
 
-        assertThat(runCatching { InMemoryPosition(1, 5) > InMemoryPosition(2, 4) })
+        assertThat(catchingFailures { InMemoryPosition(1, 5) > InMemoryPosition(2, 4) })
             .failedThrowing<IllegalArgumentException>()
 
-        assertThat(runCatching { InMemoryPosition(1, 5).distanceTo(InMemoryPosition(2, 4)) })
+        assertThat(catchingFailures { InMemoryPosition(1, 5).distanceTo(InMemoryPosition(2, 4)) })
             .failedThrowing<IllegalArgumentException>()
     }
 

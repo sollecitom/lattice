@@ -1,5 +1,7 @@
 package sollecitom.lattice.usage
 
+import sollecitom.libs.swissknife.kotlin.failure.policy.suspendCatchingFailures
+import sollecitom.libs.swissknife.kotlin.failure.policy.catchingFailures
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isInstanceOf
@@ -66,7 +68,7 @@ class BoundaryConditionTests {
 
             val accepted = lattice.submit(Account.withRandomId().deposit(amount = 10)).acceptedOrThrow()
 
-            val outcome = runCatching { accepted.awaitReaction<SomeOtherEvent>() }
+            val outcome = suspendCatchingFailures { accepted.awaitReaction<SomeOtherEvent>() }
 
             assertThat(outcome).failedThrowing<NoSuchReactionException>().messageContains("DepositProcessed")
         }
@@ -77,7 +79,7 @@ class BoundaryConditionTests {
             val receipt = lattice.submit(UnownedCommand())
 
             assertThat(receipt).isInstanceOf(CommandReceipt.Rejected::class)
-            assertThat(runCatching { receipt.acceptedOrThrow() }).failedThrowing<CommandRejectedException>()
+            assertThat(catchingFailures { receipt.acceptedOrThrow() }).failedThrowing<CommandRejectedException>()
         }
     }
 }
