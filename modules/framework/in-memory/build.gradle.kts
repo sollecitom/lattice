@@ -11,4 +11,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.sollecitom.swissknife.test.utils)
+    testImplementation(libs.sollecitom.swissknife.kotlin.failure.policy)
 }
