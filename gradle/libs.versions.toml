@@ -8,7 +8,6 @@ kotlinx-datetime = "0.9.1"
 # plugins
 sollecitom-gradle-plugins = "1.0.62"
 sollecitom-swissknife = "1.0.101"
-palantir-git-plugin = "5.2.0"
 
 [libraries]
 sollecitom-gradle-plugins-base = { module = "sollecitom.gradle-plugins:base", version.ref = "sollecitom-gradle-plugins" }
@@ -40,7 +39,6 @@ assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assert
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-com-palantir-git-version = { id = "com.palantir.git-version", version.ref = "palantir-git-plugin" }
 sollecitom-aggregate-test-metrics-conventions = { id = "sollecitom.aggregate-test-metrics-conventions", version.ref = "sollecitom-gradle-plugins" }
 sollecitom-dependency-update-conventions = { id = "sollecitom.dependency-update-conventions", version.ref = "sollecitom-gradle-plugins" }
 sollecitom-kotlin-library-conventions = { id = "sollecitom.kotlin-library-conventions", version.ref = "sollecitom-gradle-plugins" }
