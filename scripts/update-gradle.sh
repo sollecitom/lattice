@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Command substitutions fail the script too where bash supports it (4.4+); each download is also checked explicitly.
+shopt -s inherit_errexit 2>/dev/null || true
 
 props_file="gradle/wrapper/gradle-wrapper.properties"
 # A release is adopted only once its distribution has been published this long, so a malicious release can be found and pulled before we adopt it.
@@ -18,53 +20,64 @@ is_higher_version() {
     [ "$candidate" != "$reference" ] && [ "$(printf '%s\n%s\n' "$candidate" "$reference" | sort -V | tail -1)" = "$candidate" ]
 }
 
-utc_time() {
-    date -u -r "$1" '+%Y-%m-%d %H:%M UTC'
-}
+# GNU date (Linux) and BSD date (macOS) spell the same conversions differently.
+if date --version >/dev/null 2>&1; then
+    utc_time() { date -u -d "@$1" '+%Y-%m-%d %H:%M UTC'; }
+    http_date_epoch_seconds() { LC_ALL=C date -u -d "$1" +%s; }
+else
+    utc_time() { date -u -r "$1" '+%Y-%m-%d %H:%M UTC'; }
+    http_date_epoch_seconds() { LC_ALL=C date -j -u -f '%a, %d %b %Y %H:%M:%S GMT' "$1" +%s; }
+fi
 
 # When the distribution was published, in epoch seconds: the Last-Modified time of the file that services.gradle.org
 # redirects to, set by the server when the file was uploaded (the versions list's buildTime is written by the build,
 # before the upload). Prints nothing when the server gives no such time.
 distribution_published_epoch_seconds() {
-    local last_modified
-    last_modified=$(curl -fsSIL "$(distribution_url "$1")" | tr -d '\r' | awk 'tolower($1) == "last-modified:" { sub(/^[^:]*: */, ""); value = $0 } END { print value }')
+    local headers last_modified
+    headers=$(curl -fsSIL "$(distribution_url "$1")") || return 0
+    last_modified=$(printf '%s\n' "$headers" | tr -d '\r' | awk 'tolower($1) == "last-modified:" { sub(/^[^:]*: */, ""); value = $0 } END { print value }')
     [ -n "$last_modified" ] || return 0
-    LC_ALL=C date -j -u -f '%a, %d %b %Y %H:%M:%S GMT' "$last_modified" +%s 2>/dev/null || true
+    http_date_epoch_seconds "$last_modified" 2>/dev/null || true
 }
 
-# Final releases, highest first.
+# Final releases, highest first; fails when the list can't be fetched or read.
 final_versions() {
-    curl -fsSL https://services.gradle.org/versions/all \
-        | jq -r '.[] | select(.final == true and .released == true and .broken == false and .snapshot == false and .nightly == false and .releaseNightly == false) | .version' \
+    local versions_json
+    versions_json=$(curl -fsSL https://services.gradle.org/versions/all) || return 1
+    printf '%s\n' "$versions_json" \
+        | jq -er '.[] | select(.final == true and .released == true and .broken == false and .snapshot == false and .nightly == false and .releaseNightly == false) | .version' \
         | sort -V -r
 }
 
 # The highest final release published at least the minimum age ago, or the current version when none higher is;
 # prints a line for each higher release held back.
 adoptable_version() {
-    local version published
-    for version in $(final_versions); do
+    local versions version published
+    versions=$(final_versions) || { echo "Failed to read Gradle's list of releases" >&2; exit 1; }
+    [ -n "$versions" ] || { echo "Gradle's list of releases holds no final release" >&2; exit 1; }
+    while IFS= read -r version; do
         if ! is_higher_version "$version" "$current_version"; then
             break
         fi
         published=$(distribution_published_epoch_seconds "$version")
-        if [ -z "$published" ]; then
-            echo "Holding back Gradle $version (its distribution has no publication time, so its age is unknown)" >&2
-        elif [ "$published" -gt "$adoptable_until_epoch_seconds" ]; then
-            echo "Holding back Gradle $version until $(utc_time $(( published + minimum_release_age_days * 24 * 60 * 60 ))) (published $(utc_time "$published"); minimum release age $minimum_release_age_days days)" >&2
-        else
+        # Adoption is the one explicit branch: anything that isn't a readable, old enough time holds the release back.
+        if ! [[ "$published" =~ ^[0-9]+$ ]]; then
+            echo "Holding back Gradle $version (its distribution has no readable publication time, so its age is unknown)" >&2
+        elif [ "$published" -le "$adoptable_until_epoch_seconds" ]; then
             printf '%s\n' "$version"
             return 0
+        else
+            echo "Holding back Gradle $version until $(utc_time $(( published + minimum_release_age_days * 24 * 60 * 60 ))) (published $(utc_time "$published"); minimum release age $minimum_release_age_days days)" >&2
         fi
-    done
+    done <<< "$versions"
     printf '%s\n' "$current_version"
 }
 
-latest_version=$(adoptable_version)
+latest_version=$(adoptable_version) || exit 1
 [ -n "$latest_version" ]
 
 updated_url=$(distribution_url "$latest_version")
-updated_checksum=$(curl -fsSL "${updated_url}.sha256")
+updated_checksum=$(curl -fsSL "${updated_url}.sha256") || { echo "Failed to fetch the checksum of $updated_url" >&2; exit 1; }
 
 ./gradlew \
     wrapper \
@@ -74,7 +87,7 @@ updated_checksum=$(curl -fsSL "${updated_url}.sha256")
     --no-validate-url
 
 if grep -q '^validateDistributionUrl=' "$props_file"; then
-    sed -i '' 's/validateDistributionUrl=.*/validateDistributionUrl=true/' "$props_file"
+    sed -i.bak 's/validateDistributionUrl=.*/validateDistributionUrl=true/' "$props_file" && rm "$props_file.bak"
 else
     printf '\nvalidateDistributionUrl=true\n' >> "$props_file"
 fi
