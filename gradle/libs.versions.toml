@@ -7,7 +7,7 @@ assertk = "0.28.1"
 kotlinx-datetime = "0.9.1"
 # plugins
 sollecitom-gradle-plugins = "1.0.62"
-sollecitom-swissknife = "1.0.101"
+sollecitom-swissknife = "1.0.103"
 
 [libraries]
 sollecitom-gradle-plugins-base = { module = "sollecitom.gradle-plugins:base", version.ref = "sollecitom-gradle-plugins" }
