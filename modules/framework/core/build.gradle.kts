@@ -8,4 +8,7 @@ plugins {
 dependencies {
     api(platform(libs.kotlinx.coroutines.bom))
     api(libs.kotlinx.coroutines.core)
+
+    testImplementation(libs.sollecitom.swissknife.test.utils)
+    testImplementation(libs.sollecitom.swissknife.kotlin.failure.policy)
 }
