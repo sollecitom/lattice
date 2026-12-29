@@ -26,12 +26,15 @@ interface Position : Comparable<Position>, Positioned {
     }
 
     private fun requireRelatable(other: Position) {
-        require(this::class == other::class) { "cannot relate a ${this::class.simpleName} to a ${other::class.simpleName}" }
-        require(partition == other.partition) { "positions in different partitions are unrelated: $this vs $other" }
+        require(isRelatableTo(other)) { if (this::class != other::class) "cannot relate a ${this::class.simpleName} to a ${other::class.simpleName}" else "positions in different partitions are unrelated: $this vs $other" }
     }
 }
 
-fun Position.distanceToOrNull(other: Position): Long? = runCatching { distanceTo(other) }.getOrNull()
+// Positions relate when they're of the same kind and in the same partition.
+internal fun Position.isRelatableTo(other: Position): Boolean = this::class == other::class && partition == other.partition
+
+/** The distance to [other], or null when the two positions are unrelated. */
+fun Position.distanceToOrNull(other: Position): Long? = if (isRelatableTo(other)) distanceTo(other) else null
 
 interface Positions {
 

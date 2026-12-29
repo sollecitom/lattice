@@ -7,12 +7,13 @@ assertk = "0.28.1"
 kotlinx-datetime = "0.9.1"
 # plugins
 sollecitom-gradle-plugins = "1.0.62"
-sollecitom-swissknife = "1.0.103"
+sollecitom-swissknife = "1.0.105"
 
 [libraries]
 sollecitom-gradle-plugins-base = { module = "sollecitom.gradle-plugins:base", version.ref = "sollecitom-gradle-plugins" }
 sollecitom-gradle-plugins-kotlin-jvm = { module = "sollecitom.gradle-plugins:kotlin-jvm", version.ref = "sollecitom-gradle-plugins" }
 sollecitom-swissknife-kotlin-extensions = { module = "sollecitom.swissknife:kotlin-extensions", version.ref = "sollecitom-swissknife" }
+sollecitom-swissknife-kotlin-failure-policy = { module = "sollecitom.swissknife:kotlin-failure-policy", version.ref = "sollecitom-swissknife" }
 sollecitom-swissknife-core-domain = { module = "sollecitom.swissknife:core-domain", version.ref = "sollecitom-swissknife" }
 sollecitom-swissknife-core-utils = { module = "sollecitom.swissknife:core-utils", version.ref = "sollecitom-swissknife" }
 sollecitom-swissknife-core-test-utils = { module = "sollecitom.swissknife:core-test-utils", version.ref = "sollecitom-swissknife" }
