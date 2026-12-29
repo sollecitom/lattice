@@ -7,7 +7,7 @@ assertk = "0.28.1"
 kotlinx-datetime = "0.9.1"
 # plugins
 sollecitom-gradle-plugins = "1.0.62"
-sollecitom-swissknife = "1.0.98"
+sollecitom-swissknife = "1.0.100"
 palantir-git-plugin = "5.2.0"
 
 [libraries]
