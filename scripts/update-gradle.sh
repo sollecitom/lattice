@@ -79,6 +79,11 @@ latest_version=$(adoptable_version) || exit 1
 updated_url=$(distribution_url "$latest_version")
 updated_checksum=$(curl -fsSL "${updated_url}.sha256") || { echo "Failed to fetch the checksum of $updated_url" >&2; exit 1; }
 
+# The wrapper task overwrites the version update's Gradle problems report; inside the workspace pipeline, keep it for the
+# pipeline's warnings summary (a no-op elsewhere).
+if [ -f ../scripts/build-warnings.sh ]; then
+    bash ../scripts/build-warnings.sh keep
+fi
 ./gradlew \
     wrapper \
     --gradle-version "$latest_version" \
