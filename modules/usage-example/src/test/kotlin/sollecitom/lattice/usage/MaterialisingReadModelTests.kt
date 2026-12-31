@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap
 class MaterialisingReadModelTests {
 
     @Test
-    suspend fun `a read model owning its own store answers queries`() = materialisingTest { lattice ->
+    suspend fun `a read model owning its own store answers queries`(): Unit = materialisingTest { lattice ->
 
         val account = Account.withRandomId()
 
@@ -44,7 +44,7 @@ class MaterialisingReadModelTests {
     }
 
     @Test
-    suspend fun `it can be paused like any other projection`() = materialisingTest { lattice ->
+    suspend fun `it can be paused like any other projection`(): Unit = materialisingTest { lattice ->
 
         val account = Account.withRandomId()
         lattice.projections[ExternallyStoredBalances].pause()
