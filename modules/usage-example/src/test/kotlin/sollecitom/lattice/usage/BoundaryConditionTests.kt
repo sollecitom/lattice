@@ -34,7 +34,7 @@ class BoundaryConditionTests {
     inner class HistoryBounds {
 
         @Test
-        fun `history after a position excludes it`() = bankingTest { lattice ->
+        suspend fun `history after a position excludes it`() = bankingTest { lattice ->
 
             val account = Account.withRandomId()
             val accepted = lattice.submit(account.deposit(amount = 250)).acceptedOrThrow()
@@ -46,7 +46,7 @@ class BoundaryConditionTests {
         }
 
         @Test
-        fun `history through a position includes it`() = bankingTest { lattice ->
+        suspend fun `history through a position includes it`() = bankingTest { lattice ->
 
             val account = Account.withRandomId()
             val command = account.deposit(amount = 250)
@@ -64,7 +64,7 @@ class BoundaryConditionTests {
     inner class Failures {
 
         @Test
-        fun `awaiting an event the owner never produced fails immediately, naming what was produced`() = bankingTest { lattice ->
+        suspend fun `awaiting an event the owner never produced fails immediately, naming what was produced`() = bankingTest { lattice ->
 
             val accepted = lattice.submit(Account.withRandomId().deposit(amount = 10)).acceptedOrThrow()
 
@@ -74,7 +74,7 @@ class BoundaryConditionTests {
         }
 
         @Test
-        fun `a command nobody owns is rejected`() = bankingTest { lattice ->
+        suspend fun `a command nobody owns is rejected`() = bankingTest { lattice ->
 
             val receipt = lattice.submit(UnownedCommand())
 

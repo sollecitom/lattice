@@ -34,7 +34,7 @@ class ClientRoundTripTests {
     inner class SubmittingACommand {
 
         @Test
-        fun `the request is recorded before it is processed, at an earlier position`() = bankingTest { lattice ->
+        suspend fun `the request is recorded before it is processed, at an earlier position`() = bankingTest { lattice ->
 
             val account = Account.withRandomId()
             val command = account.deposit(amount = 100)
@@ -47,7 +47,7 @@ class ClientRoundTripTests {
         }
 
         @Test
-        fun `an accepted command is in the log before it is processed`() = bankingTest { lattice ->
+        suspend fun `an accepted command is in the log before it is processed`() = bankingTest { lattice ->
 
             val account = Account.withRandomId()
             val command = account.deposit(amount = 250)
@@ -65,7 +65,7 @@ class ClientRoundTripTests {
 
         // TODO review
         @Test
-        fun `a query constrained to the effect position sees the write`() = bankingTest { lattice ->
+        suspend fun `a query constrained to the effect position sees the write`() = bankingTest { lattice ->
 
             val accounts = Accounts(lattice)
             val account = Account.withRandomId()
@@ -79,7 +79,7 @@ class ClientRoundTripTests {
 
         // TODO review
         @Test
-        fun `a constrained query does not answer until the read model catches up`() = bankingTest { lattice ->
+        suspend fun `a constrained query does not answer until the read model catches up`() = bankingTest { lattice ->
 
             val accounts = Accounts(lattice)
             val account = Account.withRandomId()

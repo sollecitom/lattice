@@ -10,5 +10,5 @@ import sollecitom.lattice.test.utils.latticeTest
 fun Account.Companion.withRandomId(): Account = Account(AccountId.random())
 
 // TODO I don't like this name. `withBankingDomain()` instead?
-fun bankingTest(body: suspend CoroutineScope.(LatticeUnderTest) -> Unit) =
+suspend fun bankingTest(body: suspend CoroutineScope.(LatticeUnderTest) -> Unit) =
     latticeTest(register = { registerBanking() }, body = body)

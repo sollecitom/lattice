@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap
 class MaterialisingReadModelTests {
 
     @Test
-    fun `a read model owning its own store answers queries`() = materialisingTest { lattice ->
+    suspend fun `a read model owning its own store answers queries`() = materialisingTest { lattice ->
 
         val account = Account.withRandomId()
 
@@ -44,7 +44,7 @@ class MaterialisingReadModelTests {
     }
 
     @Test
-    fun `it can be paused like any other projection`() = materialisingTest { lattice ->
+    suspend fun `it can be paused like any other projection`() = materialisingTest { lattice ->
 
         val account = Account.withRandomId()
         lattice.projections[ExternallyStoredBalances].pause()
@@ -62,7 +62,7 @@ class MaterialisingReadModelTests {
 }
 
 // TODO I don't like this. Is there a way to re-use withBankingDomain and pass aggregates and read models, with default values? commandKey, eventKey, queryKey, shouldn't these be defined by the command, aggregate, and read model themselves?
-private fun materialisingTest(body: suspend CoroutineScope.(LatticeUnderTest) -> Unit) = latticeTest(
+private suspend fun materialisingTest(body: suspend CoroutineScope.(LatticeUnderTest) -> Unit) = latticeTest(
     register = {
         registerAggregate(aggregate = BankAccount, commandKey = { it.accountId.value }, eventKey = { it.accountId.value })
         registerReadModel(readModel = ExternallyStoredBalances, eventKey = { it.accountId.value }, queryKey = { it.accountId.value })
