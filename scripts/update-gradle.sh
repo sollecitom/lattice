@@ -4,9 +4,20 @@ set -euo pipefail
 shopt -s inherit_errexit 2>/dev/null || true
 
 props_file="gradle/wrapper/gradle-wrapper.properties"
-# A release is adopted only once its distribution has been published this long, so a malicious release can be found and pulled before we adopt it.
-readonly minimum_release_age_days=7
-adoptable_until_epoch_seconds=$(( $(date -u +%s) - minimum_release_age_days * 24 * 60 * 60 ))
+# A release is adopted only once its distribution has been published for the run's minimum release age, none unless the workspace update sets one, and
+# --skip-release-age-for=gradle takes one now (the workspace's release-age.sh, which a run with no minimum age doesn't need, so it runs outside the workspace).
+readonly release_age_helper="../scripts/release-age.sh"
+readonly release_age_name="gradle"
+if [ -f "$release_age_helper" ]; then
+    source "$release_age_helper"
+    minimum_release_age_seconds=$(release_age_minimum_seconds) || exit 1
+elif [ -z "${WORKSPACE_MINIMUM_RELEASE_AGE_SECONDS:-}" ] || [ "$WORKSPACE_MINIMUM_RELEASE_AGE_SECONDS" = 0 ]; then
+    minimum_release_age_seconds=0
+else
+    echo "A minimum release age needs the workspace's $release_age_helper, which isn't there" >&2
+    exit 1
+fi
+adoptable_until_epoch_seconds=$(( $(date -u +%s) - minimum_release_age_seconds ))
 current_url=$(grep '^distributionUrl=' "$props_file" | cut -d= -f2- | sed 's/\\//g')
 current_checksum=$(grep '^distributionSha256Sum=' "$props_file" | cut -d= -f2- || true)
 current_version=$(printf '%s\n' "$current_url" | sed -nE 's#.*/gradle-([^/]+)-(all|bin)\.zip$#\1#p')
@@ -20,12 +31,10 @@ is_higher_version() {
     [ "$candidate" != "$reference" ] && [ "$(printf '%s\n%s\n' "$candidate" "$reference" | sort -V | tail -1)" = "$candidate" ]
 }
 
-# GNU date (Linux) and BSD date (macOS) spell the same conversions differently.
+# GNU date (Linux) and BSD date (macOS) spell the same conversion differently.
 if date --version >/dev/null 2>&1; then
-    utc_time() { date -u -d "@$1" '+%Y-%m-%d %H:%M UTC'; }
     http_date_epoch_seconds() { LC_ALL=C date -u -d "$1" +%s; }
 else
-    utc_time() { date -u -r "$1" '+%Y-%m-%d %H:%M UTC'; }
     http_date_epoch_seconds() { LC_ALL=C date -j -u -f '%a, %d %b %Y %H:%M:%S GMT' "$1" +%s; }
 fi
 
@@ -49,8 +58,9 @@ final_versions() {
         | sort -V -r
 }
 
-# The highest final release published at least the minimum age ago, or the current version when none higher is;
-# prints a line for each higher release held back.
+# The highest final release published at least the minimum age ago, or taken now by name, or the current version when none
+# higher is; prints a line for each higher release held back. With no minimum age, the highest final release, whose age is
+# never looked up.
 adoptable_version() {
     local versions version published
     versions=$(final_versions) || { echo "Failed to read Gradle's list of releases" >&2; exit 1; }
@@ -59,15 +69,23 @@ adoptable_version() {
         if ! is_higher_version "$version" "$current_version"; then
             break
         fi
-        published=$(distribution_published_epoch_seconds "$version")
-        # Adoption is the one explicit branch: anything that isn't a readable, old enough time holds the release back.
-        if ! [[ "$published" =~ ^[0-9]+$ ]]; then
-            echo "Holding back Gradle $version (its distribution has no readable publication time, so its age is unknown)" >&2
-        elif [ "$published" -le "$adoptable_until_epoch_seconds" ]; then
+        if [ "$minimum_release_age_seconds" -eq 0 ]; then
             printf '%s\n' "$version"
             return 0
+        fi
+        published=$(distribution_published_epoch_seconds "$version")
+        # Adoption is the one explicit branch: anything that isn't a readable, old enough time holds the release back, unless it's taken now by name.
+        if [[ "$published" =~ ^[0-9]+$ ]] && [ "$published" -le "$adoptable_until_epoch_seconds" ]; then
+            printf '%s\n' "$version"
+            return 0
+        elif release_age_skipped_for "$release_age_name"; then
+            release_age_allowing_line "Gradle $version" "$release_age_name" >&2
+            printf '%s\n' "$version"
+            return 0
+        elif ! [[ "$published" =~ ^[0-9]+$ ]]; then
+            echo "Holding back Gradle: not upgrading to $version (currently $current_version): $(release_age_unknown_clause "its distribution has no readable publication time" "$minimum_release_age_seconds" "$release_age_name")" >&2
         else
-            echo "Holding back Gradle $version until $(utc_time $(( published + minimum_release_age_days * 24 * 60 * 60 ))) (published $(utc_time "$published"); minimum release age $minimum_release_age_days days)" >&2
+            echo "Holding back Gradle: not upgrading to $version (currently $current_version) $(release_age_held_clause published "$published" "$minimum_release_age_seconds" "$release_age_name")" >&2
         fi
     done <<< "$versions"
     printf '%s\n' "$current_version"
